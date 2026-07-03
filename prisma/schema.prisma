@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  role      Role     @default(AGENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+  AGENT
+  FINANCE
+}
+
+model Ship {
+  id        String   @id @default(uuid())
+  imo       String   @unique
+  name      String
+  type      String
+  capacity  Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  portCalls PortCall[]
+}
+
+model Port {
+  id        String   @id @default(uuid())
+  locode    String   @unique
+  name      String
+  country   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  portAgents PortAgent[]
+  portCalls  PortCall[]
+}
+
+model PortAgent {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  portId    String
+  port      Port     @relation(fields: [portId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  portCalls PortCall[]
+}
+
+model PortCall {
+  id           String    @id @default(uuid())
+  shipId       String
+  portId       String
+  portAgentId  String
+  
+  ship         Ship      @relation(fields: [shipId], references: [id])
+  port         Port      @relation(fields: [portId], references: [id])
+  portAgent    PortAgent @relation(fields: [portAgentId], references: [id])
+  
+  eta          DateTime?
+  status       PortCallStatus @default(PLANNED)
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+enum PortCallStatus {
+  PLANNED
+  ARRIVED
+  ANCHORED
+  BERTHED
+  OPERATING
+  DEPARTED
+}
