@@ -1,87 +1,179 @@
+// ASCO Xəzər bərə truck-port əməliyyat sistemi — data modeli.
+// DEV: SQLite. LAN Postgres serverinə keçəndə yalnız `provider`-i dəyişmək kifayətdir.
+// SQLite enum dəstəkləmədiyi üçün "enum" sahələr String saxlanılır;
+// icazə verilən dəyərlər src/lib/domain.ts-də TypeScript union tipləri kimi qorunur.
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
+// --- İstifadəçi / RBAC ------------------------------------------------------
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
-  name      String?
-  role      Role     @default(AGENT)
+  ad        String?
+  rol       String   @default("OPERATOR") // ADMIN | OPERATOR | FINANCE | AGENT | GATE
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-enum Role {
-  ADMIN
-  OPERATOR
-  AGENT
-  FINANCE
+// --- Gömrük brokeri (onboarding tərəfi) -------------------------------------
+model Broker {
+  id       String  @id @default(uuid())
+  ad       String
+  vesiqe   String? // broker vəsiqəsi / fəaliyyət lisenziyası №
+  telefon  String?
+  email    String?
+  // Onboarding: sənədlər təsdiqlənib və giriş icazəsi verilib
+  tesdiqlenib Boolean @default(false)
+
+  tirlar Tir[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-model Ship {
-  id        String   @id @default(uuid())
-  imo       String   @unique
-  name      String
-  type      String
-  capacity  Float?
+// --- Firma (nəqliyyat şirkəti) ---------------------------------------------
+model Firma {
+  id      String @id @default(uuid())
+  ad      String
+  voen    String @unique
+  elaqe   String // əlaqələndirən şəxs
+  telefon String
+  balans  Float  @default(0) // müsbət = artıq ödəniş, mənfi = borc ($)
+
+  // Onboarding sənədləri (Faza 3-də istifadə olunur)
+  lisenziya       String?
+  ticaretPalatasi String?
+
+  surucular Surucu[]
+  tirlar    Tir[]
+  odenisler Odenis[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Sürücü -----------------------------------------------------------------
+model Surucu {
+  id        String  @id @default(uuid())
+  ad        String
+  sexsiyyet String? // passport / şəxsiyyət vəsiqəsi №
+  olke      String? // sürücünün ölkəsi
+  telefon   String?
+  firmaId   String
+  firma     Firma   @relation(fields: [firmaId], references: [id])
+
+  // Faza 3 — təhlükəsizlik / sosial sığorta statusu
+  tehlukesizlikTelimi Boolean @default(false)
+  sosialSigorta       Boolean @default(false)
+
+  tirlar Tir[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Reys (bərə səfəri) -----------------------------------------------------
+model Reys {
+  id          String   @id @default(uuid())
+  gemi        String // bərə / gəmi adı
+  marsrut     String // məs. "Ələt → Türkmənbaşı"
+  cixisTarixi DateTime
+  tutum       Int // tır tutumu
+  status      String   @default("PLANLASDIRILIB") // PLANLASDIRILIB | YUKLENIR | YOLDA | TAMAMLANIB
+
+  tirlar Tir[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Tır (növbədəki nəqliyyat vasitəsi + körpü girişi) ----------------------
+model Tir {
+  id       String  @id @default(uuid())
+  nisan    String // qeydiyyat nişanı
+  firmaId  String
+  firma    Firma   @relation(fields: [firmaId], references: [id])
+  surucuId String?
+  surucu   Surucu? @relation(fields: [surucuId], references: [id])
+
+  yuk      String // yükün tərkibi / təsviri
+  teyinat  String // təyinat məntəqəsi (bərə limanı)
+  tesnifat String @default("NORMAL") // NORMAL | TECILI | VIP
+  merhele  String @default("GELDI") // GELDI|GOMRUK|PARKOVKA|TERMINAL|NOVBEDE|ODENIS|GETDI
+
+  // --- Qeydiyyat məlumatları (yeni gələn maşın) ---
+  qosquNisan    String? // qoşqu nömrəsi (nisan = dartıcı/əsas nömrə)
+  senedFormasi  String? // sənədin forması (TIR carnet, CMR, ...)
+  menseOlke     String? // yük hansı ölkədən
+  teyinatOlke   String? // hansı ölkəyə
+  odenisFormasi String? // ödəniş forması (Nağd | Köçürmə | Kart)
+  uzunluq       Float? // nəqliyyat vasitəsinin ölçüsü (m)
+  brokerId      String?
+  broker        Broker? @relation(fields: [brokerId], references: [id])
+
+  novbeYeri  Int? // növbədəki mövqe (növbədə deyilsə null)
+  gelisVaxti DateTime @default(now()) // qeydiyyat tarixi + saatı
+
+  reysId String?
+  reys   Reys?   @relation(fields: [reysId], references: [id])
+
+  // --- Körpü pulu girişləri (src/lib/tarif.ts ilə hesablanır) ---
+  korpuNovu    String // tir | texnika | lowbed | yer_yuku | tehlukeli | gemi
+  texnikaNovu  String? // korpuNovu=texnika olduqda
+  qosqu        Boolean  @default(false)
+  ikiQatDartma Boolean  @default(false)
+  ikiQatSurucu Boolean  @default(false)
+  dolu         Boolean? // lowbed üçün
+  ton          Float? // lowbed dolu üçün
+  m2           Float? // yer_yuku üçün
+  bizimLowbed  Boolean  @default(false)
+  idxal        Boolean  @default(false)
+  aciqYuk      Boolean  @default(false)
+  vip          Boolean  @default(false) // VIP prioritet rüsumu (körpüyə +1180) tətbiq olunub
+  korpuPulu    Float    @default(0) // hesablanmış körpü pulu ($, VIP daxil) — audit üçün saxlanılır
+
+  odenisler    Odenis[]
+  statusLoglar StatusLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Ödəniş (4 AYRI növ — qarışmır) ----------------------------------------
+model Odenis {
+  id      String  @id @default(uuid())
+  qaimeNo String?
+  tirId   String
+  tir     Tir     @relation(fields: [tirId], references: [id])
+  firmaId String
+  firma   Firma   @relation(fields: [firmaId], references: [id])
+
+  novu    String // KORPU | TEXNIKA | GEMI_DASIMA | BILET
+  mebleg  Float     @default(0)
+  valyuta String    @default("USD")
+  status  String    @default("ODENILMEYIB") // ODENILIB | ODENILMEYIB | QISMEN
+  tarix   DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  portCalls PortCall[]
+  @@unique([tirId, novu]) // hər tıra hər növdən bir ödəniş
 }
 
-model Port {
-  id        String   @id @default(uuid())
-  locode    String   @unique
-  name      String
-  country   String
+// --- Status jurnalı (Track & Trace — Faza 6 bazası) ------------------------
+model StatusLog {
+  id      String   @id @default(uuid())
+  tirId   String
+  tir     Tir      @relation(fields: [tirId], references: [id])
+  merhele String
+  vaxt    DateTime @default(now())
+  qeyd    String?
+
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  portAgents PortAgent[]
-  portCalls  PortCall[]
-}
-
-model PortAgent {
-  id        String   @id @default(uuid())
-  name      String
-  email     String?
-  phone     String?
-  portId    String
-  port      Port     @relation(fields: [portId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  portCalls PortCall[]
-}
-
-model PortCall {
-  id           String    @id @default(uuid())
-  shipId       String
-  portId       String
-  portAgentId  String
-  
-  ship         Ship      @relation(fields: [shipId], references: [id])
-  port         Port      @relation(fields: [portId], references: [id])
-  portAgent    PortAgent @relation(fields: [portAgentId], references: [id])
-  
-  eta          DateTime?
-  status       PortCallStatus @default(PLANNED)
-
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-}
-
-enum PortCallStatus {
-  PLANNED
-  ARRIVED
-  ANCHORED
-  BERTHED
-  OPERATING
-  DEPARTED
 }

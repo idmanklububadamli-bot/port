@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Beacon52 | Port Call Management",
-  description: "Cloud-based Port Call Management Platform",
+  title: "liman — ASCO Xəzər bərə limanı",
+  description: "Xəzər bərə truck-port əməliyyat sistemi (növbə, körpü pulu, ödənişlər)",
 };
 
 export default function RootLayout({
@@ -24,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="az"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
