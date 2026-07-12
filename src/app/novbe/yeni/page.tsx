@@ -1,5 +1,6 @@
 // Yeni tır girişi səhifəsi — firma/sürücü siyahısını gətirib formanı göstərir.
 import { prisma } from "@/lib/db";
+import { getTarif } from "@/lib/tarif-db";
 import { YeniTirForm } from "@/components/YeniTirForm";
 
 export const dynamic = "force-dynamic";
@@ -7,9 +8,10 @@ export const dynamic = "force-dynamic";
 const NAVY = "#0b1f33";
 
 export default async function YeniTirPage() {
-  const [firmalar, brokerlar] = await Promise.all([
+  const [firmalar, brokerlar, tarif] = await Promise.all([
     prisma.firma.findMany({ orderBy: { ad: "asc" }, select: { id: true, ad: true } }),
     prisma.broker.findMany({ where: { tesdiqlenib: true }, orderBy: { ad: "asc" }, select: { id: true, ad: true } }),
+    getTarif(),
   ]);
 
   return (
@@ -20,7 +22,7 @@ export default async function YeniTirPage() {
           <h1 style={{ margin: "10px 0 0", fontSize: "clamp(22px,3.5vw,30px)", fontWeight: 800, letterSpacing: "-.02em" }}>Yeni giriş</h1>
           <p style={{ margin: "8px 0 0", color: "#b7cad8" }}>Tırı növbəyə əlavə et — körpü pulu sağda canlı hesablanır.</p>
         </header>
-        <YeniTirForm firmalar={firmalar} brokerlar={brokerlar} />
+        <YeniTirForm firmalar={firmalar} brokerlar={brokerlar} tarif={tarif} />
       </div>
     </main>
   );

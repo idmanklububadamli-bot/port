@@ -4,6 +4,7 @@
 import { prisma } from "./db";
 import { tirinKorpuPulu, type KorpuSahaleri } from "./korpu-adapter";
 import { yukTesnifati, type Tesnifat } from "./domain";
+import { getTarif } from "./tarif-db";
 
 export interface YeniTirGirisi extends KorpuSahaleri {
   // Nəqliyyat
@@ -52,7 +53,8 @@ export async function tirYarat(g: YeniTirGirisi) {
     surucuId = surucu.id;
   }
 
-  const netice = tirinKorpuPulu(g);
+  const tarif = await getTarif(); // cari tarif bazadan
+  const netice = tirinKorpuPulu(g, tarif);
   const tesnifat: Tesnifat = g.vip ? "VIP" : yukTesnifati(g.yuk);
 
   // Növbədə növbəti mövqe

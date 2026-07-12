@@ -20,11 +20,12 @@ export const MERHELELER = [
 ] as const;
 export type Merhele = (typeof MERHELELER)[number];
 
-/** 4 AYRI ödəniş növü — qarışmır. */
-export const ODENIS_NOVLERI = ["KORPU", "TEXNIKA", "GEMI_DASIMA", "BILET"] as const;
+/** Ödəniş növləri — qarışmır. (PARK = gecikmə park pulu, gələn gəmidə istifadə olunur.) */
+export const ODENIS_NOVLERI = ["KORPU", "TEXNIKA", "GEMI_DASIMA", "BILET", "PARK"] as const;
 export type OdenisNovu = (typeof ODENIS_NOVLERI)[number];
 
-export const ODENIS_STATUSLARI = ["ODENILIB", "ODENILMEYIB", "QISMEN"] as const;
+// BORC = brokerin/firmanın hesabına yazıldı (nağd ödənilmədən yükləndi, sonra bağlanır).
+export const ODENIS_STATUSLARI = ["ODENILIB", "ODENILMEYIB", "QISMEN", "BORC"] as const;
 export type OdenisStatus = (typeof ODENIS_STATUSLARI)[number];
 
 export const REYS_STATUSLARI = ["PLANLASDIRILIB", "YUKLENIR", "YOLDA", "TAMAMLANIB"] as const;

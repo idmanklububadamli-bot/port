@@ -5,6 +5,7 @@ import { prisma } from "../src/lib/db";
 import { tirinKorpuPulu } from "../src/lib/korpu-adapter";
 import { yukTesnifati, type Tesnifat } from "../src/lib/domain";
 import { firmaOnboardingStatus } from "../src/lib/onboarding";
+import { tarifSeedEt } from "../src/lib/tarif-db";
 
 async function main() {
   // İdempotent: əvvəlcə təmizlə (FK ardıcıllığı ilə)
@@ -16,6 +17,9 @@ async function main() {
   await prisma.firma.deleteMany();
   await prisma.broker.deleteMany();
   await prisma.user.deleteMany();
+
+  // --- Tarif (DEFAULT_TARIF → baza) ---
+  await tarifSeedEt();
 
   // --- İstifadəçilər (RBAC — 5 rol) ---
   await prisma.user.createMany({
@@ -50,9 +54,10 @@ async function main() {
 
   // --- Reyslər ---
   const reysData = [
-    { gemi: "Balakən", marsrut: "Ələt → Türkmənbaşı", cixisTarixi: new Date("2026-07-13T14:00:00"), tutum: 50, status: "YUKLENIR" },
-    { gemi: "Barda", marsrut: "Ələt → Aktau", cixisTarixi: new Date("2026-07-13T20:30:00"), tutum: 45, status: "YUKLENIR" },
-    { gemi: "Şəhriyar", marsrut: "Ələt → Quryq", cixisTarixi: new Date("2026-07-14T09:00:00"), tutum: 48, status: "PLANLASDIRILIB" },
+    { gemi: "Balakən", marsrut: "Ələt → Türkmənbaşı", istiqamet: "GEDEN", cixisTarixi: new Date("2026-07-14T14:00:00"), tutum: 50, status: "YUKLENIR" },
+    { gemi: "Barda", marsrut: "Ələt → Aktau", istiqamet: "GEDEN", cixisTarixi: new Date("2026-07-14T20:30:00"), tutum: 45, status: "YUKLENIR" },
+    { gemi: "Şəhriyar", marsrut: "Ələt → Quryq", istiqamet: "GEDEN", cixisTarixi: new Date("2026-07-15T09:00:00"), tutum: 48, status: "PLANLASDIRILIB" },
+    { gemi: "Azərbaycan", marsrut: "Aktau → Ələt", istiqamet: "GELEN", cixisTarixi: new Date("2026-07-13T08:00:00"), tutum: 45, status: "YOLDA" },
   ];
   const reysler = [];
   for (const r of reysData) reysler.push(await prisma.reys.create({ data: r }));

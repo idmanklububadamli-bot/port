@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { tirinKorpuPulu, type KorpuSahaleri } from "@/lib/korpu-adapter";
 import { yukTesnifati } from "@/lib/domain";
+import type { TarifConfig } from "@/lib/tarif";
 import { yeniTirElaveEt } from "@/app/novbe/actions";
 
 const NAVY = "#0b1f33";
@@ -30,8 +31,11 @@ const ODENIS_FORMALARI = ["Nağd", "Bank köçürməsi", "Kart", "Balansdan"];
 type Firma = { id: string; ad: string };
 type Broker = { id: string; ad: string };
 
+// Determinik format (locale-dan asılı deyil) — server və client eyni nəticə verir,
+// hydration uyğunsuzluğunun qarşısını alır. Onluq ayırıcı vergül, minlik ayırıcı boşluq.
 function usd(n: number) {
-  return n.toLocaleString("az-AZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
+  const [tam, kesr] = n.toFixed(2).split(".");
+  return `${tam.replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${kesr} $`;
 }
 
 const inputStyle: React.CSSProperties = {
@@ -51,7 +55,7 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-export function YeniTirForm({ firmalar, brokerlar }: { firmalar: Firma[]; brokerlar: Broker[] }) {
+export function YeniTirForm({ firmalar, brokerlar, tarif }: { firmalar: Firma[]; brokerlar: Broker[]; tarif: TarifConfig }) {
   const [f, setF] = useState({
     yuk: "", vip: false, korpuNovu: "tir", texnikaNovu: "minik", uzunluq: "",
     qosqu: false, ikiQatDartma: false, ikiQatSurucu: false,
@@ -67,8 +71,8 @@ export function YeniTirForm({ firmalar, brokerlar }: { firmalar: Firma[]; broker
       dolu: f.dolu, ton: f.ton ? Number(f.ton) : undefined, m2: f.m2 ? Number(f.m2) : undefined,
       bizimLowbed: f.bizimLowbed, idxal: f.idxal, aciqYuk: f.aciqYuk, vip: f.vip,
     };
-    try { return tirinKorpuPulu(sahe); } catch { return null; }
-  }, [f]);
+    try { return tirinKorpuPulu(sahe, tarif); } catch { return null; }
+  }, [f, tarif]);
 
   const tesnifat = f.vip ? "VIP" : yukTesnifati(f.yuk || "");
   const tesnifatReng = tesnifat === "VIP" ? "#b7791f" : tesnifat === "TECILI" ? "#c23a2b" : "#56687a";
@@ -198,7 +202,7 @@ export function YeniTirForm({ firmalar, brokerlar }: { firmalar: Firma[]; broker
           {netice?.setirler.map((x, i) => (
             <li key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "7px 0", borderBottom: "1px dashed #e3eaf0", fontSize: 12.5 }}>
               <span>{x.ad}</span>
-              <span style={{ fontFamily: "ui-monospace, monospace", color: "#4a5b6b", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{x.mebleg.toFixed(2)}</span>
+              <span style={{ fontFamily: "ui-monospace, monospace", color: "#4a5b6b", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{x.mebleg.toFixed(2).replace(".", ",")}</span>
             </li>
           ))}
         </ul>

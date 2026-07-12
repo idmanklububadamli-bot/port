@@ -83,6 +83,7 @@ model Reys {
   id          String   @id @default(uuid())
   gemi        String // bərə / gəmi adı
   marsrut     String // məs. "Ələt → Türkmənbaşı"
+  istiqamet   String   @default("GEDEN") // GEDEN (gedən/yükləmə) | GELEN (gələn/buraxılış)
   cixisTarixi DateTime
   tutum       Int // tır tutumu
   status      String   @default("PLANLASDIRILIB") // PLANLASDIRILIB | YUKLENIR | YOLDA | TAMAMLANIB
@@ -164,6 +165,40 @@ model Odenis {
   updatedAt DateTime @updatedAt
 
   @@unique([tirId, novu]) // hər tıra hər növdən bir ödəniş
+}
+
+// --- Tarif (admin dəyişir; körpü mühərriki buradan oxuyur) ------------------
+// Tək sətir (singleton) — bütün skalyar rate-lər.
+model Tarif {
+  id               Int      @id @default(1)
+  metrTarifi       Float    @default(2.36)
+  tirUzunluq       Float    @default(16.5)
+  qosquUzunluq     Float    @default(13.5)
+  dartmaBaza       Float    @default(60)
+  idxalFaiz        Float    @default(0.18)
+  aciqFaiz         Float    @default(0.40)
+  vipBaza          Float    @default(1000)
+  tehlukeliBaza    Float    @default(200)
+  cenElave         Float    @default(200)
+  gemi             Float    @default(1000)
+  yerM2            Float    @default(50)
+  yerLowbedXidmeti Float    @default(100)
+  lowbedBos        Float    @default(5)
+  updatedAt        DateTime @updatedAt
+}
+
+// Texnika növü üzrə körpü + sürücü xidməti (cen_tehlukeli törəmədir, burada yox).
+model TexnikaTarifi {
+  tip    String @id // avtobus_traktor | mikroavtobus | minik | motosiklet | heyvan_masini
+  korpu  Float
+  surucu Float
+}
+
+// Dolu low bed tonaj pilləsi.
+model LowbedTier {
+  id     Int   @id @default(autoincrement())
+  maxTon Float
+  mebleg Float
 }
 
 // --- Status jurnalı (Track & Trace — Faza 6 bazası) ------------------------

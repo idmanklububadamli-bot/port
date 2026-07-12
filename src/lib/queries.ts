@@ -75,6 +75,85 @@ export async function dashboardStats() {
   };
 }
 
+// --- Gəmi yükləmə (boarding) ---------------------------------------------
+
+/** Bir tırın gəmiyə yüklənmə (ödəniş) vəziyyəti. */
+export function yuklemeStatusu(t: { brokerId: string | null; odenisler: { novu: string; status: string }[] }) {
+  const korpu = t.odenisler.find((o) => o.novu === "KORPU");
+  const odenilib = korpu?.status === "ODENILIB";
+  const borc = korpu?.status === "BORC";
+  const brokerVar = !!t.brokerId;
+  // Yüklənə bilər YALNIZ ödəniş yekunlaşdıqda: ya ödənilib, ya da borca yazılıb.
+  // (Operator açıq seçir: "Ödənildi" yoxsa "Broker borcu".)
+  const eligible = odenilib || borc;
+  const etiket = odenilib ? "Ödənilib" : borc ? "Borca yazılıb" : "Ödəniş gözlənilir";
+  return { odenilib, borc, brokerVar, eligible, etiket };
+}
+
+/** Gələn maşının buraxılış (ödəniş) vəziyyəti — bütün ödənişləri yekunlaşıbmı. */
+export function buraxilisStatusu(t: { odenisler: { status: string; mebleg: number }[] }) {
+  const hamisi = t.odenisler;
+  const yekunlashan = hamisi.filter((o) => o.status === "ODENILIB" || o.status === "BORC");
+  const cem = hamisi.reduce((s, o) => s + o.mebleg, 0);
+  const eligible = hamisi.length > 0 && yekunlashan.length === hamisi.length;
+  const borcVar = hamisi.some((o) => o.status === "BORC");
+  const etiket = eligible ? (borcVar ? "Borca yazılıb" : "Ödənilib") : "Ödəniş gözlənilir";
+  return { eligible, cem, borcVar, etiket, odenilenSay: yekunlashan.length, cemSay: hamisi.length };
+}
+
+/**
+ * Gəmi yükləmə növbəsi (boarding hovuzu): gözləyən (NOVBEDE, reyssiz) tırlar,
+ * VIP → Təcili (yük pilləsi) → Normal (FIFO — gəliş vaxtı) sırası ilə.
+ */
+export async function yuklemeNovbesi() {
+  const tirlar = await prisma.tir.findMany({
+    where: { merhele: "NOVBEDE", reysId: null },
+    include: { firma: true, odenisler: true },
+  });
+  const sirali = tirlar.sort((a, b) => {
+    const ra = TESNIFAT_RANK[a.tesnifat as Tesnifat] ?? 9;
+    const rb = TESNIFAT_RANK[b.tesnifat as Tesnifat] ?? 9;
+    if (ra !== rb) return ra - rb;
+    if (a.tesnifat === "TECILI" && b.tesnifat === "TECILI") {
+      const ta = yukPrioritetTier(a.yuk);
+      const tb = yukPrioritetTier(b.yuk);
+      if (ta !== tb) return ta - tb;
+    }
+    return a.gelisVaxti.getTime() - b.gelisVaxti.getTime(); // FIFO — anbara giriş sırası
+  });
+  return sirali.map((t) => ({ ...t, yukleme: yuklemeStatusu(t) }));
+}
+
+/** Reyslər siyahısı — hər reysə təyin olunmuş tır sayı ilə. */
+export async function reyslerSiyahi() {
+  return prisma.reys.findMany({
+    orderBy: { cixisTarixi: "asc" },
+    include: { _count: { select: { tirlar: true } } },
+  });
+}
+
+/** Bir reysin manifesti — təyin olunmuş bütün tırlar (tam qeydiyyat + ödəniş). */
+export async function reysManifest(id: string) {
+  return prisma.reys.findUnique({
+    where: { id },
+    include: {
+      tirlar: {
+        include: { firma: true, surucu: true, broker: true, odenisler: true },
+        orderBy: [{ novbeYeri: "asc" }, { gelisVaxti: "asc" }],
+      },
+    },
+  });
+}
+
+/** Hələ reysə təyin olunmamış tırlar (təyinat üçün). */
+export async function teyinEdilebilenTirlar() {
+  return prisma.tir.findMany({
+    where: { reysId: null, merhele: { not: "GETDI" } },
+    include: { firma: true },
+    orderBy: [{ novbeYeri: "asc" }, { gelisVaxti: "asc" }],
+  });
+}
+
 /** Onboarding xülasəsi — firma / sürücü / broker hazırlıq statusları ilə. */
 export async function onboardingXulasesi() {
   const [firmalar, surucular, brokerlar] = await Promise.all([

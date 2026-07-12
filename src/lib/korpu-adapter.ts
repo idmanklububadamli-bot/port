@@ -1,7 +1,7 @@
 // DB-dəki Tır qeydinin körpü sahələrini tarif mühərrikinin girişinə (KorpuGirisi) çevirir.
 // Beləliklə tarif.ts Prisma-dan asılı qalmır, uyğunlaşdırma bir yerdə cəmlənir.
 
-import { hesablaKorpuPulu, type KorpuGirisi, type KorpuNeticesi, type TexnikaNovu } from "./tarif";
+import { hesablaKorpuPulu, type KorpuGirisi, type KorpuNeticesi, type TexnikaNovu, type TarifConfig } from "./tarif";
 
 /** Tır qeydinin körpü ilə əlaqəli sahələri (Prisma `Tir` modelinin alt çoxluğu). */
 export interface KorpuSahaleri {
@@ -46,7 +46,7 @@ export function tirdenKorpuGirisi(t: KorpuSahaleri): KorpuGirisi {
   }
 }
 
-/** Tır sahələrindən birbaşa körpü pulu nəticəsini hesablayır. */
-export function tirinKorpuPulu(t: KorpuSahaleri): KorpuNeticesi {
-  return hesablaKorpuPulu(tirdenKorpuGirisi(t));
+/** Tır sahələrindən birbaşa körpü pulu nəticəsini hesablayır (tarif verilə bilər). */
+export function tirinKorpuPulu(t: KorpuSahaleri, tarif?: TarifConfig): KorpuNeticesi {
+  return hesablaKorpuPulu(tirdenKorpuGirisi(t), tarif);
 }

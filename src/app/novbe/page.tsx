@@ -1,13 +1,17 @@
 // Canlı növbə + onboarding səhifəsi — Prisma bazasından real data (server component).
 import { novbedekiTirlar, dashboardStats, onboardingXulasesi } from "@/lib/queries";
+import { getSessionUser } from "@/lib/auth-user";
+import { logout } from "@/app/actions/auth";
 
 export const dynamic = "force-dynamic"; // hər dəfə bazadan oxu
 
 const NAVY = "#0b1f33";
 const TEAL = "#0e8c86";
 
+// Determinik format (locale-dan asılı deyil) — hydration uyğunsuzluğunu önləyir.
 function usd(n: number) {
-  return n.toLocaleString("az-AZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
+  const [tam, kesr] = n.toFixed(2).split(".");
+  return `${tam.replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${kesr} $`;
 }
 
 const tesnifatReng: Record<string, { c: string; b: string }> = {
@@ -26,10 +30,11 @@ function Pill({ text, c, b }: { text: string; c: string; b: string }) {
 }
 
 export default async function NovbePage() {
-  const [novbe, stats, onboarding] = await Promise.all([
+  const [novbe, stats, onboarding, user] = await Promise.all([
     novbedekiTirlar(),
     dashboardStats(),
     onboardingXulasesi(),
+    getSessionUser(),
   ]);
 
   const kpis = [
@@ -44,6 +49,13 @@ export default async function NovbePage() {
   return (
     <main style={{ fontFamily: "ui-sans-serif, system-ui, 'Segoe UI', sans-serif", background: "#f4f6f8", minHeight: "100vh", color: NAVY }}>
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "clamp(20px,4vw,44px)" }}>
+        {/* İstifadəçi zolağı */}
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 14, marginBottom: 12, fontSize: 13, color: "#4a5b6b" }}>
+          <a href="/reysler" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Reyslər / Manifest</a>
+          {user?.rol === "ADMIN" && <a href="/admin" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Admin panel</a>}
+          <span>{user?.email} · {user?.rol}</span>
+          <form action={logout}><button type="submit" style={{ background: "#fff", border: "1px solid #dbe3ea", borderRadius: 8, padding: "6px 12px", fontSize: 13, fontWeight: 600, color: NAVY, cursor: "pointer" }}>Çıxış</button></form>
+        </div>
         {/* Header */}
         <header style={{ background: `linear-gradient(135deg, ${NAVY}, #10293f)`, color: "#eaf1f6", borderRadius: 16, padding: "clamp(22px,3.5vw,34px)", position: "relative" }}>
           <p style={{ margin: 0, color: "#2fd0c6", fontSize: 12, letterSpacing: ".18em", textTransform: "uppercase", fontWeight: 700 }}>
