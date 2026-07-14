@@ -178,11 +178,12 @@ export function hesablaKorpuPulu(g: KorpuGirisi, tarif: TarifConfig = DEFAULT_TA
 
 export type YukPrioriteti = 1 | 2 | 3 | 4;
 
+// Nümunələr ASCII kök formada (foldAz ilə tutuşdurulur) — real Excel qeydlərinə uyğun (SIRA/BAGTYYAR).
 export const PRIORITET_QRUPLARI: { prioritet: YukPrioriteti; ad: string; numuneler: string[] }[] = [
-  { prioritet: 1, ad: "Partlayıcı / detonator", numuneler: ["partlayıcı maddələr", "detonator"] },
-  { prioritet: 2, ad: "Canlı", numuneler: ["canlı heyvan", "canlı bitki", "meyvə"] },
-  { prioritet: 3, ad: "Soyudulmuş / qısa müddət", numuneler: ["soyudulmuş ət", "+4°C", "yoğurt", "az saxlanma süd"] },
-  { prioritet: 4, ad: "Donmuş / uzun müddət", numuneler: ["donmuş ət", "balıq", "süd məhsulları"] },
+  { prioritet: 1, ad: "Partlayıcı / detonator", numuneler: ["partlayici", "detonator", "detenator"] },
+  { prioritet: 2, ad: "Canlı", numuneler: ["canli", "meyve", "banan"] },
+  { prioritet: 3, ad: "Soyudulmuş / qısa müddət", numuneler: ["soyudul", "+4", "yogurt", "sud", "pendir", "toyuq", "krevetka"] },
+  { prioritet: 4, ad: "Donmuş / uzun müddət", numuneler: ["donmus", "dondurul", "dondurma", "bali", "ikra", "kuru"] },
 ];
 
 // ---------------------------------------------------------------------------

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { reysManifest, yuklemeNovbesi } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth-user";
+import { GEMI_MAX_CEKI, GEMI_MAX_UZUNLUQ } from "@/lib/domain";
 import { CapButton } from "@/components/CapButton";
 import { GelenReysView } from "@/components/GelenReysView";
 import { gemiyeYukle, odenisEt, borcaYaz, teyinCixar } from "./actions";
@@ -59,6 +60,10 @@ export default async function ManifestPage({ params }: { params: Promise<{ id: s
   const tehlukeli = (t: (typeof tirlar)[number]) => t.korpuNovu === "tehlukeli" || t.texnikaNovu === "cen_tehlukeli";
   const tehlukeliSay = tirlar.filter(tehlukeli).length;
   const korpuCem = tirlar.reduce((s, t) => s + t.korpuPulu, 0);
+  const cemUzunluq = tirlar.reduce((s, t) => s + (t.uzunluq ?? 0), 0);
+  const cemCeki = tirlar.reduce((s, t) => s + (t.ceki ?? 0), 0);
+  const uzAsib = cemUzunluq > GEMI_MAX_UZUNLUQ;
+  const cekiAsib = cemCeki > GEMI_MAX_CEKI;
 
   return (
     <main style={{ fontFamily: "ui-sans-serif, system-ui, 'Segoe UI', sans-serif", background: "#f4f6f8", minHeight: "100vh", color: NAVY }}>
@@ -88,6 +93,23 @@ export default async function ManifestPage({ params }: { params: Promise<{ id: s
               <div style={{ marginTop: 3 }}>Yükləmə: <b style={{ color: NAVY }}>{tirlar.length} / {reys.tutum}</b></div>
             </div>
           </div>
+
+          {/* Gəmi tutumu — təhlükəsizlik limiti */}
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "0 0 14px" }}>
+            <div style={{ flex: "1 1 200px", background: uzAsib ? "#fbe6e2" : "#f4f6f8", border: `1px solid ${uzAsib ? "#f0c8c2" : "#dbe3ea"}`, borderRadius: 10, padding: "10px 14px" }}>
+              <div style={{ fontSize: 11.5, color: "#4a5b6b", textTransform: "uppercase", letterSpacing: ".06em" }}>Cəmi uzunluq</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: uzAsib ? "#c23a2b" : NAVY, fontVariantNumeric: "tabular-nums" }}>{cemUzunluq.toLocaleString("az-AZ")} / {GEMI_MAX_UZUNLUQ} m</div>
+            </div>
+            <div style={{ flex: "1 1 200px", background: cekiAsib ? "#fbe6e2" : "#f4f6f8", border: `1px solid ${cekiAsib ? "#f0c8c2" : "#dbe3ea"}`, borderRadius: 10, padding: "10px 14px" }}>
+              <div style={{ fontSize: 11.5, color: "#4a5b6b", textTransform: "uppercase", letterSpacing: ".06em" }}>Cəmi çəki</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: cekiAsib ? "#c23a2b" : NAVY, fontVariantNumeric: "tabular-nums" }}>{cemCeki.toLocaleString("az-AZ")} / {GEMI_MAX_CEKI.toLocaleString("az-AZ")} t</div>
+            </div>
+          </div>
+          {(uzAsib || cekiAsib) && (
+            <div style={{ background: "#c23a2b", color: "#fff", borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontWeight: 700, fontSize: 13.5 }}>
+              ⚠️ LİMİT AŞILIB — gəmi təhlükə altındadır (bata bilər)! Artıq tır çıxarılmalıdır.
+            </div>
+          )}
 
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>

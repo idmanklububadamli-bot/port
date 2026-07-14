@@ -18,12 +18,12 @@ export function voenDuzgundurmu(voen: string): boolean {
 
 /** Firma onboarding-i: VÖEN + lisenziya + ticarət palatası çıxarışı tələb olunur. */
 export function firmaOnboardingStatus(f: {
-  voen: string;
+  voen?: string | null;
   lisenziya?: string | null;
   ticaretPalatasi?: string | null;
 }): OnboardingStatus {
   const catismayan: string[] = [];
-  if (!voenDuzgundurmu(f.voen)) catismayan.push("Düzgün VÖEN");
+  if (!voenDuzgundurmu(f.voen ?? "")) catismayan.push("Düzgün VÖEN");
   if (!f.lisenziya?.trim()) catismayan.push("Fəaliyyət lisenziyası");
   if (!f.ticaretPalatasi?.trim()) catismayan.push("Ticarət palatası çıxarışı");
   return { hazir: catismayan.length === 0, catismayan };

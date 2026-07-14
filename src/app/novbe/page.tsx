@@ -51,6 +51,7 @@ export default async function NovbePage() {
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "clamp(20px,4vw,44px)" }}>
         {/* İstifadəçi zolağı */}
         <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 14, marginBottom: 12, fontSize: 13, color: "#4a5b6b" }}>
+          <a href="/reyestr" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Reyestr</a>
           <a href="/reysler" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Reyslər / Manifest</a>
           {user?.rol === "ADMIN" && <a href="/admin" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Admin panel</a>}
           <span>{user?.email} · {user?.rol}</span>
@@ -119,29 +120,35 @@ export default async function NovbePage() {
 
         {/* Onboarding */}
         <h2 style={{ margin: "34px 0 12px", fontSize: 13, letterSpacing: ".14em", textTransform: "uppercase", color: "#4a5b6b" }}>Onboarding — sənəd hazırlığı</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16 }}>
           {[
             { basliq: "Firmalar", siyahi: onboarding.firmalar.map((f) => ({ ad: f.ad, status: f.status })) },
             { basliq: "Gömrük brokerləri", siyahi: onboarding.brokerlar.map((b) => ({ ad: b.ad, status: b.status })) },
-          ].map((qrup) => (
-            <div key={qrup.basliq} style={{ background: "#fff", border: "1px solid #dbe3ea", borderRadius: 14, padding: "16px 18px" }}>
-              <h3 style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 800 }}>{qrup.basliq}</h3>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                {qrup.siyahi.map((x) => (
-                  <li key={x.ad} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, fontSize: 13.5 }}>
-                    <span>{x.ad}</span>
-                    {x.status.hazir ? (
-                      <Pill text="Hazır" c="#0e8c86" b="#dcf1ef" />
-                    ) : (
-                      <span title={x.status.catismayan.join(", ")}>
-                        <Pill text={`Natamam · ${x.status.catismayan.length}`} c="#c23a2b" b="#fbe6e2" />
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          ].map((qrup) => {
+            const natamam = qrup.siyahi.filter((x) => !x.status.hazir).length;
+            return (
+              <details key={qrup.basliq} style={{ background: "#fff", border: "1px solid #dbe3ea", borderRadius: 14, padding: "14px 18px" }}>
+                <summary style={{ cursor: "pointer", fontSize: 15, fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                  <span>{qrup.basliq} <span style={{ color: "#4a5b6b", fontWeight: 600, fontSize: 13 }}>({qrup.siyahi.length})</span></span>
+                  {natamam > 0 ? <Pill text={`${natamam} natamam`} c="#c23a2b" b="#fbe6e2" /> : <Pill text="hamısı hazır" c="#0e8c86" b="#dcf1ef" />}
+                </summary>
+                <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8, maxHeight: 300, overflowY: "auto" }}>
+                  {qrup.siyahi.map((x, i) => (
+                    <li key={x.ad + i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, fontSize: 13.5, borderBottom: "1px solid #f1f4f7", paddingBottom: 6 }}>
+                      <span>{x.ad}</span>
+                      {x.status.hazir ? (
+                        <Pill text="Hazır" c="#0e8c86" b="#dcf1ef" />
+                      ) : (
+                        <span title={x.status.catismayan.join(", ")}>
+                          <Pill text={`Natamam · ${x.status.catismayan.length}`} c="#c23a2b" b="#fbe6e2" />
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
         </div>
 
         <footer style={{ marginTop: 34, paddingTop: 16, borderTop: "1px solid #dbe3ea", fontSize: 12, color: "#4a5b6b" }}>

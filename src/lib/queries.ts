@@ -3,15 +3,16 @@ import { prisma } from "./db";
 import { PRIORITET_QRUPLARI } from "./tarif";
 import type { Tesnifat } from "./domain";
 import { firmaOnboardingStatus, surucuOnboardingStatus, brokerOnboardingStatus } from "./onboarding";
+import { foldAz } from "./domain";
 
 // Təsnifat sırası: VIP əvvəl, sonra TƏCİLİ, sonra NORMAL.
 const TESNIFAT_RANK: Record<Tesnifat, number> = { VIP: 0, TECILI: 1, NORMAL: 2 };
 
 /** Yük təsvirinə görə təcili prioritet pilləsi (1 ən təcili … 4 ən son); tapılmasa 5. */
 export function yukPrioritetTier(yuk: string): number {
-  const s = yuk.toLocaleLowerCase("az");
+  const s = foldAz(yuk);
   for (const q of PRIORITET_QRUPLARI) {
-    if (q.numuneler.some((n) => s.includes(n.toLocaleLowerCase("az")))) return q.prioritet;
+    if (q.numuneler.some((n) => s.includes(foldAz(n)))) return q.prioritet;
   }
   return 5;
 }

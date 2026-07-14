@@ -45,3 +45,4 @@ next-env.d.ts
 # prisma sqlite dev db
 *.db
 *.db-journal
+prisma/import.log

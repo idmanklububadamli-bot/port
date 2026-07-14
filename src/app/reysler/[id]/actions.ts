@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { buraxilisStatusu } from "@/lib/queries";
-import { yukTesnifati } from "@/lib/domain";
+import { yukTesnifati, GEMI_MAX_CEKI, GEMI_MAX_UZUNLUQ } from "@/lib/domain";
 
 function korpuOdenisi(tirId: string) {
   return prisma.odenis.findFirst({ where: { tirId, novu: "KORPU" } });
@@ -43,6 +43,15 @@ export async function gemiyeYukle(fd: FormData) {
   if (!(k?.status === "ODENILIB" || k?.status === "BORC")) {
     throw new Error("Əvvəlcə ödəniş edilməli və ya broker borcuna yazılmalıdır.");
   }
+
+  // ⚠️ Gəmi tutumu limiti — aşılarsa gəmi bata bilər.
+  const tir = await prisma.tir.findUnique({ where: { id: tirId } });
+  const movcud = await prisma.tir.aggregate({ where: { reysId, merhele: "GETDI" }, _sum: { uzunluq: true, ceki: true } });
+  const yeniUz = (movcud._sum.uzunluq ?? 0) + (tir?.uzunluq ?? 0);
+  const yeniCeki = (movcud._sum.ceki ?? 0) + (tir?.ceki ?? 0);
+  if (yeniUz > GEMI_MAX_UZUNLUQ) throw new Error(`Gəmi uzunluq limiti (${GEMI_MAX_UZUNLUQ} m) aşılır — bu tır yüklənə bilməz!`);
+  if (yeniCeki > GEMI_MAX_CEKI) throw new Error(`Gəmi çəki limiti (${GEMI_MAX_CEKI} t) aşılır — gəmi bata bilər, yüklənə bilməz!`);
+
   await prisma.tir.update({ where: { id: tirId }, data: { reysId, merhele: "GETDI" } });
   revalidatePath(`/reysler/${reysId}`);
   revalidatePath("/reysler");

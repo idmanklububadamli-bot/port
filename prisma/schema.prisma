@@ -39,12 +39,12 @@ model Broker {
 
 // --- Firma (nəqliyyat şirkəti) ---------------------------------------------
 model Firma {
-  id      String @id @default(uuid())
+  id      String  @id @default(uuid())
   ad      String
-  voen    String @unique
-  elaqe   String // əlaqələndirən şəxs
-  telefon String
-  balans  Float  @default(0) // müsbət = artıq ödəniş, mənfi = borc ($)
+  voen    String? @unique // real idxal firmalarında VÖEN olmaya bilər
+  elaqe   String? // əlaqələndirən şəxs
+  telefon String?
+  balans  Float   @default(0) // müsbət = artıq ödəniş, mənfi = borc ($)
 
   // Onboarding sənədləri (Faza 3-də istifadə olunur)
   lisenziya       String?
@@ -111,12 +111,24 @@ model Tir {
   // --- Qeydiyyat məlumatları (yeni gələn maşın) ---
   qosquNisan    String? // qoşqu nömrəsi (nisan = dartıcı/əsas nömrə)
   senedFormasi  String? // sənədin forması (TIR carnet, CMR, ...)
-  menseOlke     String? // yük hansı ölkədən
-  teyinatOlke   String? // hansı ölkəyə
+  menseOlke     String? // yük hansı ölkədən (gəldiyi ölkə)
+  teyinatOlke   String? // hansı ölkəyə (getdiyi ölkə)
   odenisFormasi String? // ödəniş forması (Nağd | Köçürmə | Kart)
   uzunluq       Float? // nəqliyyat vasitəsinin ölçüsü (m)
   brokerId      String?
   broker        Broker? @relation(fields: [brokerId], references: [id])
+
+  // --- MELUMAT reyestrindən əlavə sahələr ---
+  girisNo         String? // Limana giriş № (məs. 26KZ001586)
+  vetendaslik     String? // sürücünün vətəndaşlığı (AZE/GEO/TUR/TKM/UZB)
+  avtomobilMarkasi String? // DAF / VOLVO / MERCEDES ...
+  surucuAd        String? // sürücü soyad+ad (inline, sürücü qeydiyyatsız import üçün)
+  passport        String? // passport seriya (və ya "surucusuz")
+  girisTarixi     String? // giriş tarixi və saatı (mətn, dəyişkən format)
+  yuklenmeTarixi  String? // yüklənmə tarixi + gəmi (mətn)
+  kateqoriya      String? // QAZAXISTAN_TIR | TURKMEN_QOSQU | SURETLI | TEHLUKELI | AVTOVOZ | YER_YUKU | TRANZIT
+  mebleg          Float? // Excel-dəki məbləğ sütunu (AZN, kassa dəyəri)
+  ceki            Float? // yükün çəkisi (ton) — gəmi tutumu limiti üçün
 
   novbeYeri  Int? // növbədəki mövqe (növbədə deyilsə null)
   gelisVaxti DateTime @default(now()) // qeydiyyat tarixi + saatı
