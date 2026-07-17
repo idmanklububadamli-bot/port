@@ -49,7 +49,7 @@ export default async function ReyestrPage({ searchParams }: { searchParams: Prom
 
   const [cem, tirlar] = await Promise.all([
     prisma.tir.count({ where }),
-    prisma.tir.findMany({ where, include: { firma: true, broker: true }, orderBy: { girisNo: "asc" }, skip: (sehife - 1) * PER, take: PER }),
+    prisma.tir.findMany({ where, include: { firma: true, broker: true }, orderBy: [{ girisNo: "asc" }, { id: "asc" }], skip: (sehife - 1) * PER, take: PER }),
   ]);
   const sehifeSayi = Math.max(1, Math.ceil(cem / PER));
   const link = (s: number) => `/reyestr?${new URLSearchParams({ ...(q ? { q } : {}), ...(kat ? { kat } : {}), sehife: String(s) })}`;

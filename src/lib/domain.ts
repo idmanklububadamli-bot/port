@@ -1,8 +1,33 @@
 // ASCO domen sabitləri və "enum" union tipləri.
 // SQLite enum saxlamadığı üçün DB-də String, kod tərəfində burada type-safe qorunur.
 
-export const ROLLAR = ["ADMIN", "OPERATOR", "FINANCE", "AGENT", "GATE"] as const;
+// Rollar — çoxşöbəli əməliyyat axınına uyğun (hər şöbənin öz rolu).
+// ADMIN = tam səlahiyyət; OPERATOR = növbə+yükləmə koordinatoru; qalanlar bir mərhələ sahibidir.
+export const ROLLAR = [
+  "ADMIN", // tam səlahiyyət
+  "CONTROL_TOWER", // idarə qülləsi — reys/gəmi yaradır, planlaşdırır
+  "GATE", // qapı — giriş qeydiyyatı / OCR
+  "GOMRUK", // gömrük mərhələsi
+  "TERMINAL", // terminal operatoru
+  "PARK", // park mütəxəssisi / yerləşdirmə
+  "FINANCE", // maliyyə — ödəniş qəbulu / tarif
+  "OPERATOR", // növbə + gəmiyə yükləmə + buraxılış koordinatoru
+  "AGENT", // agent — tır qeydiyyatı
+] as const;
 export type Rol = (typeof ROLLAR)[number];
+
+/** Rolun oxunaqlı adı (UI üçün). */
+export const ROL_AD: Record<Rol, string> = {
+  ADMIN: "Administrator",
+  CONTROL_TOWER: "İdarə qülləsi",
+  GATE: "Qapı (giriş)",
+  GOMRUK: "Gömrük",
+  TERMINAL: "Terminal",
+  PARK: "Park",
+  FINANCE: "Maliyyə",
+  OPERATOR: "Operator",
+  AGENT: "Agent",
+};
 
 /** Yük təsnifatı — növbə prioritet qrupu. */
 export const TESNIFATLAR = ["NORMAL", "TECILI", "VIP"] as const;
@@ -19,6 +44,17 @@ export const MERHELELER = [
   "GETDI", // gəmiyə minib / reysə düşüb
 ] as const;
 export type Merhele = (typeof MERHELELER)[number];
+
+/** Mərhələnin oxunaqlı adı (UI üçün). */
+export const MERHELE_AD: Record<Merhele, string> = {
+  GELDI: "Gəldi (qapı)",
+  GOMRUK: "Gömrükdə",
+  PARKOVKA: "Parkda",
+  TERMINAL: "Terminalda",
+  NOVBEDE: "Növbədə",
+  ODENIS: "Ödənişdə",
+  GETDI: "Getdi / yükləndi",
+};
 
 /** Ödəniş növləri — qarışmır. (PARK = gecikmə park pulu, gələn gəmidə istifadə olunur.) */
 export const ODENIS_NOVLERI = ["KORPU", "TEXNIKA", "GEMI_DASIMA", "BILET", "PARK"] as const;
@@ -60,18 +96,34 @@ export function foldAz(s: string): string {
     .toLowerCase();
 }
 
-// Təcili açar sözlər — ASCII kök formada (foldAz ilə tutuşdurulur). Real Excel qeydlərinə uyğun.
-const TECILI_ACAR_KOKLER = [
-  "et dondurul", "dondurul", "donmus", "dondurma", "soyudul",
-  "sud", "toyuq", "heyvan", "bitki", "meyve", "banan",
-  "bali", "yogurt", "ikra", "kuru", "krevetka", "pendir",
-  "partlayici", "detonator", "detenator", "canli",
+// ---------------------------------------------------------------------------
+// TƏCİLİ yük prioriteti — TƏK MƏNBƏ.
+// Həm avtomatik təsnifat (yukTesnifati), həm də gəmi növbəsi sırası (yukPrioritetTier)
+// bu eyni siyahıdan gəlir — əvvəllər iki ayrı siyahı vardı və uyğunsuz idi (audit #8).
+// Nümunələr ASCII kök formada (foldAz ilə tutuşdurulur) — real Excel qeydlərinə (SIRA/BAGTYYAR) uyğun.
+// ---------------------------------------------------------------------------
+
+export type YukPrioriteti = 1 | 2 | 3 | 4;
+
+export const PRIORITET_QRUPLARI: { prioritet: YukPrioriteti; ad: string; numuneler: string[] }[] = [
+  { prioritet: 1, ad: "Partlayıcı / detonator", numuneler: ["partlayici", "detonator", "detenator"] },
+  { prioritet: 2, ad: "Canlı (heyvan / bitki / meyvə)", numuneler: ["canli", "heyvan", "bitki", "meyve", "banan"] },
+  { prioritet: 3, ad: "Soyudulmuş / qısa müddət", numuneler: ["soyudul", "+4", "yogurt", "sud", "pendir", "toyuq", "krevetka"] },
+  { prioritet: 4, ad: "Donmuş / uzun müddət", numuneler: ["donmus", "dondurul", "et dondurul", "dondurma", "bali", "ikra", "kuru"] },
 ];
 
-/** Yük təsvirinə görə avtomatik təsnifat (NORMAL / TECILI). */
-export function yukTesnifati(yuk: string): Extract<Tesnifat, "NORMAL" | "TECILI"> {
+/** Yük təsvirinə görə təcili prioritet pilləsi (1 ən təcili … 4 ən son); təcili deyilsə 5. */
+export function yukPrioritetTier(yuk: string): number {
   const s = foldAz(yuk);
-  return TECILI_ACAR_KOKLER.some((k) => s.includes(k)) ? "TECILI" : "NORMAL";
+  for (const q of PRIORITET_QRUPLARI) {
+    if (q.numuneler.some((n) => s.includes(foldAz(n)))) return q.prioritet;
+  }
+  return 5;
+}
+
+/** Yük təsvirinə görə avtomatik təsnifat (NORMAL / TECILI) — prioritet siyahısından törənir. */
+export function yukTesnifati(yuk: string): Extract<Tesnifat, "NORMAL" | "TECILI"> {
+  return yukPrioritetTier(yuk) <= 4 ? "TECILI" : "NORMAL";
 }
 
 // ---------------------------------------------------------------------------

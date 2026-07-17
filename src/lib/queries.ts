@@ -1,21 +1,13 @@
 // Prisma əsaslı sorğular — növbə (prioritet sıralı) və dashboard göstəriciləri.
 import { prisma } from "./db";
-import { PRIORITET_QRUPLARI } from "./tarif";
 import type { Tesnifat } from "./domain";
 import { firmaOnboardingStatus, surucuOnboardingStatus, brokerOnboardingStatus } from "./onboarding";
-import { foldAz } from "./domain";
+import { yukPrioritetTier } from "./domain";
 
 // Təsnifat sırası: VIP əvvəl, sonra TƏCİLİ, sonra NORMAL.
 const TESNIFAT_RANK: Record<Tesnifat, number> = { VIP: 0, TECILI: 1, NORMAL: 2 };
 
-/** Yük təsvirinə görə təcili prioritet pilləsi (1 ən təcili … 4 ən son); tapılmasa 5. */
-export function yukPrioritetTier(yuk: string): number {
-  const s = foldAz(yuk);
-  for (const q of PRIORITET_QRUPLARI) {
-    if (q.numuneler.some((n) => s.includes(foldAz(n)))) return q.prioritet;
-  }
-  return 5;
-}
+export { yukPrioritetTier }; // geriyə uyğunluq üçün re-export
 
 /**
  * Növbədəki tırlar, prioritet sırası ilə:
@@ -96,7 +88,8 @@ export function buraxilisStatusu(t: { odenisler: { status: string; mebleg: numbe
   const hamisi = t.odenisler;
   const yekunlashan = hamisi.filter((o) => o.status === "ODENILIB" || o.status === "BORC");
   const cem = hamisi.reduce((s, o) => s + o.mebleg, 0);
-  const eligible = hamisi.length > 0 && yekunlashan.length === hamisi.length;
+  // Ödəniş sətri olmayan (azad/sıfır) maşın da buraxıla bilər — əks halda əbədi bloklanardı (audit #6).
+  const eligible = hamisi.length === 0 || yekunlashan.length === hamisi.length;
   const borcVar = hamisi.some((o) => o.status === "BORC");
   const etiket = eligible ? (borcVar ? "Borca yazılıb" : "Ödənilib") : "Ödəniş gözlənilir";
   return { eligible, cem, borcVar, etiket, odenilenSay: yekunlashan.length, cemSay: hamisi.length };
@@ -123,6 +116,30 @@ export async function yuklemeNovbesi() {
     return a.gelisVaxti.getTime() - b.gelisVaxti.getTime(); // FIFO — anbara giriş sırası
   });
   return sirali.map((t) => ({ ...t, yukleme: yuklemeStatusu(t) }));
+}
+
+/**
+ * Çoxşöbəli əməliyyat axını — pipeline mərhələlərindəki (Gəldi→Gömrük→Park→Terminal) tırlar,
+ * hər biri öz şöbəsi tərəfindən irəli keçirilir. NÖVBƏDƏ olanların sayı ayrıca (reysdə yüklənir).
+ */
+export async function emeliyyatAxini() {
+  const aktivMerheleler = ["GELDI", "GOMRUK", "PARKOVKA", "TERMINAL"];
+  const [tirlar, novbeSayi] = await Promise.all([
+    prisma.tir.findMany({
+      where: { merhele: { in: aktivMerheleler } },
+      include: { firma: true, reys: true },
+      orderBy: [{ gelisVaxti: "asc" }],
+      take: 500,
+    }),
+    prisma.tir.count({ where: { merhele: "NOVBEDE" } }),
+  ]);
+  const qruplar = aktivMerheleler.map((m) => ({ merhele: m, tirlar: tirlar.filter((t) => t.merhele === m) }));
+  return { qruplar, novbeSayi };
+}
+
+/** Bir tırın son audit izləri (kim / hansı keçid / nə vaxt). */
+export async function tirAuditi(tirId: string, limit = 20) {
+  return prisma.statusLog.findMany({ where: { tirId }, orderBy: { vaxt: "desc" }, take: limit });
 }
 
 /** Reyslər siyahısı — hər reysə təyin olunmuş tır sayı ilə. */

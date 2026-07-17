@@ -1,7 +1,7 @@
 // Admin — panel istifadəçiləri (Supabase Auth). Yeni işçi + rol yarat, rol/parol dəyiş, sil.
 import { panelUserleri } from "@/lib/auth-admin";
 import { getSessionUser } from "@/lib/auth-user";
-import { ROLLAR } from "@/lib/domain";
+import { ROLLAR, ROL_AD } from "@/lib/domain";
 import { Wrap, AdminHeader, cardStyle, inputStyle, labelStyle, th, td, btnTeal, btnSil } from "@/components/admin-ui";
 import { userYaratAction, userRolAction, userParolAction, userSilAction } from "./actions";
 
@@ -21,7 +21,7 @@ export default async function IstifadecilerPage() {
           <div><label style={labelStyle}>Email</label><input name="email" type="email" required placeholder="ad@liman.az" style={inputStyle} /></div>
           <div>
             <label style={labelStyle}>Rol</label>
-            <select name="rol" style={inputStyle} defaultValue="OPERATOR">{ROLLAR.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+            <select name="rol" style={inputStyle} defaultValue="OPERATOR">{ROLLAR.map((r) => <option key={r} value={r}>{ROL_AD[r]}</option>)}</select>
           </div>
           <div><label style={labelStyle}>Parol (min 6)</label><input name="parol" type="text" required minLength={6} placeholder="parol" style={inputStyle} /></div>
           <button type="submit" style={btnTeal}>Yarat</button>
@@ -45,7 +45,7 @@ export default async function IstifadecilerPage() {
                       <td style={td}>
                         <form action={userRolAction} style={{ display: "flex", gap: 6 }}>
                           <input type="hidden" name="id" value={u.id} />
-                          <select name="rol" defaultValue={u.rol} style={{ ...inputStyle, width: "auto", padding: "5px 8px" }}>{ROLLAR.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+                          <select name="rol" defaultValue={u.rol} style={{ ...inputStyle, width: "auto", padding: "5px 8px" }}>{ROLLAR.map((r) => <option key={r} value={r}>{ROL_AD[r]}</option>)}</select>
                           <button type="submit" style={{ ...btnTeal, padding: "5px 10px" }}>Saxla</button>
                         </form>
                       </td>

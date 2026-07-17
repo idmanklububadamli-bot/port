@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { tirYarat } from "@/lib/tir-service";
+import { telebIcaze } from "@/lib/auth-guard";
 
 export async function yeniTirElaveEt(formData: FormData) {
   const s = (k: string) => ((formData.get(k) as string | null) ?? "").trim();
@@ -11,6 +12,8 @@ export async function yeniTirElaveEt(formData: FormData) {
     const v = s(k);
     return v ? Number(v) : undefined;
   };
+
+  const user = await telebIcaze("tir:qeydiyyat");
 
   await tirYarat({
     // nəqliyyat
@@ -44,8 +47,11 @@ export async function yeniTirElaveEt(formData: FormData) {
     idxal: b("idxal"),
     aciqYuk: b("aciqYuk"),
     vip: b("vip"),
-  });
+    // çəki (kg) — gəmi tutumu üçün
+    cekiKg: n("cekiKg"),
+  }, user);
 
+  revalidatePath("/emeliyyat");
   revalidatePath("/novbe");
-  redirect("/novbe");
+  redirect("/emeliyyat");
 }

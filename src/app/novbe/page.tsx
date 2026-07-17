@@ -51,6 +51,7 @@ export default async function NovbePage() {
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "clamp(20px,4vw,44px)" }}>
         {/* İstifadəçi zolağı */}
         <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 14, marginBottom: 12, fontSize: 13, color: "#4a5b6b" }}>
+          <a href="/emeliyyat" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Əməliyyat axını</a>
           <a href="/reyestr" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Reyestr</a>
           <a href="/reysler" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Reyslər / Manifest</a>
           {user?.rol === "ADMIN" && <a href="/admin" style={{ color: TEAL, textDecoration: "none", fontWeight: 600 }}>Admin panel</a>}

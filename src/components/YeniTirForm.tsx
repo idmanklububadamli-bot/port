@@ -142,6 +142,11 @@ export function YeniTirForm({ firmalar, brokerlar, tarif }: { firmalar: Firma[];
               <input name="m2" type="number" min="0" style={inputStyle} value={f.m2} onChange={(e) => set("m2", e.target.value)} />
             </div>
           )}
+          <div>
+            <label style={labelStyle}>Yükün çəkisi (kg)</label>
+            <input name="cekiKg" type="number" min="0" placeholder="məs. 24000" style={inputStyle} />
+            <p style={{ margin: "6px 2px 0", fontSize: 12, color: "#4a5b6b" }}>Gəmi tutumu (çəki limiti) üçün — tona çevrilir.</p>
+          </div>
         </Section>
 
         <Section n={3} title="Yük və sənəd">

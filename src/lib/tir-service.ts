@@ -5,6 +5,7 @@ import { prisma } from "./db";
 import { tirinKorpuPulu, type KorpuSahaleri } from "./korpu-adapter";
 import { yukTesnifati, type Tesnifat } from "./domain";
 import { getTarif } from "./tarif-db";
+import type { SessionUser } from "./auth-user";
 
 export interface YeniTirGirisi extends KorpuSahaleri {
   // Nəqliyyat
@@ -24,13 +25,22 @@ export interface YeniTirGirisi extends KorpuSahaleri {
   // Broker / ödəniş
   brokerId?: string | null;
   odenisFormasi?: string | null;
+  // Çəki (kg — gəmi tutumu limiti üçün ton-a çevrilir)
+  cekiKg?: number | null;
   // Prioritet
   vip?: boolean; // əlavə ödəniş edən → VIP prioritet
 }
 
-export async function tirYarat(g: YeniTirGirisi) {
+export async function tirYarat(g: YeniTirGirisi, user?: SessionUser) {
   if (!g.nisan.trim()) throw new Error("Dartıcı/əsas nömrə boş ola bilməz");
   if (!g.yuk.trim()) throw new Error("Yükün tərkibi boş ola bilməz");
+  // Validasiya (audit #7, #10): eksik data səssiz ən ucuz tarifə düşməsin.
+  if (g.korpuNovu === "lowbed" && g.dolu && (g.ton == null || g.ton <= 0)) {
+    throw new Error("Dolu low bed üçün tonaj daxil edilməlidir.");
+  }
+  if (g.korpuNovu === "texnika" && !g.texnikaNovu?.trim()) {
+    throw new Error("Texnika növü seçilməlidir.");
+  }
   const firma = await prisma.firma.findUnique({ where: { id: g.firmaId } });
   if (!firma) throw new Error("Firma tapılmadı");
 
@@ -56,60 +66,72 @@ export async function tirYarat(g: YeniTirGirisi) {
   const tarif = await getTarif(); // cari tarif bazadan
   const netice = tirinKorpuPulu(g, tarif);
   const tesnifat: Tesnifat = g.vip ? "VIP" : yukTesnifati(g.yuk);
+  const cekiTon = g.cekiKg && g.cekiKg > 0 ? Math.round((g.cekiKg / 1000) * 1000) / 1000 : null;
 
-  // Növbədə növbəti mövqe
-  const maxN = await prisma.tir.aggregate({ where: { merhele: "NOVBEDE" }, _max: { novbeYeri: true } });
-  const novbeYeri = (maxN._max.novbeYeri ?? 0) + 1;
+  // Tır + KÖRPÜ ödənişi + audit jurnalı ATOMİK yaradılır (audit #5: yarımçıq qalma yox).
+  // Yeni giriş çoxşöbəli axının BAŞINDA (GELDI/qapı) yaranır; növbə nömrəsi NÖVBƏYƏ çatanda verilir.
+  const tir = await prisma.$transaction(async (tx) => {
+    const t = await tx.tir.create({
+      data: {
+        nisan: g.nisan.trim(),
+        qosquNisan: g.qosquNisan?.trim() || null,
+        firmaId: g.firmaId,
+        surucuId,
+        brokerId: g.brokerId || null,
+        yuk: g.yuk.trim(),
+        teyinat: g.teyinat.trim(),
+        menseOlke: g.menseOlke?.trim() || null,
+        teyinatOlke: g.teyinatOlke?.trim() || null,
+        senedFormasi: g.senedFormasi?.trim() || null,
+        odenisFormasi: g.odenisFormasi?.trim() || null,
+        uzunluq: g.uzunluq ?? null,
+        ceki: cekiTon,
+        tesnifat,
+        merhele: "GELDI",
+        novbeYeri: null,
+        gelisVaxti: new Date(),
+        korpuNovu: g.korpuNovu,
+        texnikaNovu: g.texnikaNovu ?? null,
+        qosqu: !!g.qosqu,
+        ikiQatDartma: !!g.ikiQatDartma,
+        ikiQatSurucu: !!g.ikiQatSurucu,
+        dolu: g.dolu ?? null,
+        ton: g.ton ?? null,
+        m2: g.m2 ?? null,
+        bizimLowbed: !!g.bizimLowbed,
+        idxal: !!g.idxal,
+        aciqYuk: !!g.aciqYuk,
+        vip: !!g.vip,
+        korpuPulu: netice.cem,
+      },
+    });
 
-  const tir = await prisma.tir.create({
-    data: {
-      nisan: g.nisan.trim(),
-      qosquNisan: g.qosquNisan?.trim() || null,
-      firmaId: g.firmaId,
-      surucuId,
-      brokerId: g.brokerId || null,
-      yuk: g.yuk.trim(),
-      teyinat: g.teyinat.trim(),
-      menseOlke: g.menseOlke?.trim() || null,
-      teyinatOlke: g.teyinatOlke?.trim() || null,
-      senedFormasi: g.senedFormasi?.trim() || null,
-      odenisFormasi: g.odenisFormasi?.trim() || null,
-      uzunluq: g.uzunluq ?? null,
-      tesnifat,
-      merhele: "NOVBEDE",
-      novbeYeri,
-      gelisVaxti: new Date(),
-      korpuNovu: g.korpuNovu,
-      texnikaNovu: g.texnikaNovu ?? null,
-      qosqu: !!g.qosqu,
-      ikiQatDartma: !!g.ikiQatDartma,
-      ikiQatSurucu: !!g.ikiQatSurucu,
-      dolu: g.dolu ?? null,
-      ton: g.ton ?? null,
-      m2: g.m2 ?? null,
-      bizimLowbed: !!g.bizimLowbed,
-      idxal: !!g.idxal,
-      aciqYuk: !!g.aciqYuk,
-      vip: !!g.vip,
-      korpuPulu: netice.cem,
-    },
+    await tx.odenis.create({
+      data: {
+        tirId: t.id,
+        firmaId: g.firmaId,
+        novu: "KORPU",
+        mebleg: netice.cem,
+        valyuta: "USD",
+        status: "ODENILMEYIB",
+        qaimeNo: `QN-${t.nisan}`,
+      },
+    });
+
+    await tx.statusLog.create({
+      data: {
+        tirId: t.id,
+        merhele: "GELDI",
+        oncekiMerhele: null,
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? null,
+        rol: user?.rol ?? null,
+        qeyd: "Yeni giriş — qapıda qeydə alındı",
+      },
+    });
+
+    return t;
   });
 
-  await prisma.odenis.create({
-    data: {
-      tirId: tir.id,
-      firmaId: g.firmaId,
-      novu: "KORPU",
-      mebleg: netice.cem,
-      valyuta: "USD",
-      status: "ODENILMEYIB",
-      qaimeNo: `QN-${tir.nisan}`,
-    },
-  });
-
-  await prisma.statusLog.create({
-    data: { tirId: tir.id, merhele: "NOVBEDE", qeyd: "Yeni giriş — növbəyə əlavə edildi" },
-  });
-
-  return { tir, korpuPulu: netice.cem, novbeYeri, tesnifat };
+  return { tir, korpuPulu: netice.cem, tesnifat };
 }

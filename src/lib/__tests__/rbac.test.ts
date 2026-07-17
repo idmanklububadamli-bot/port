@@ -34,3 +34,24 @@ test("OPERATOR növbə + firma idarə edir, tarif dəyişə bilməz", () => {
   assert.equal(icaze("OPERATOR", "firma:idareEt"), true);
   assert.equal(icaze("OPERATOR", "tarif:idareEt"), false);
 });
+
+test("CONTROL_TOWER reys yaradır, ödəniş qəbul edə bilməz", () => {
+  assert.equal(icaze("CONTROL_TOWER", "reys:idareEt"), true);
+  assert.equal(icaze("CONTROL_TOWER", "odenis:qebul"), false);
+  assert.equal(icaze("OPERATOR", "reys:idareEt"), false);
+});
+
+test("Şöbə rolları yalnız öz mərhələsini idarə edir", () => {
+  assert.equal(icaze("GOMRUK", "gomruk:emeliyyat"), true);
+  assert.equal(icaze("GOMRUK", "park:emeliyyat"), false);
+  assert.equal(icaze("PARK", "park:emeliyyat"), true);
+  assert.equal(icaze("PARK", "terminal:emeliyyat"), false);
+  assert.equal(icaze("TERMINAL", "terminal:emeliyyat"), true);
+  assert.equal(icaze("TERMINAL", "yukleme:emeliyyat"), false);
+});
+
+test("Yalnız OPERATOR gəmiyə yükləyə bilər (yukleme:emeliyyat)", () => {
+  assert.equal(icaze("OPERATOR", "yukleme:emeliyyat"), true);
+  assert.equal(icaze("GATE", "yukleme:emeliyyat"), false);
+  assert.equal(icaze("FINANCE", "yukleme:emeliyyat"), false);
+});

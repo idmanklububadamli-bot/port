@@ -26,7 +26,7 @@ export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const rol = (user?.app_metadata as { rol?: string } | undefined)?.rol;
 
-  const qorunanlar = ["/admin", "/novbe", "/panel", "/reysler", "/reyestr"];
+  const qorunanlar = ["/admin", "/novbe", "/panel", "/reysler", "/reyestr", "/emeliyyat"];
   const qorunan = qorunanlar.some((p) => path === p || path.startsWith(p + "/"));
 
   // Giriş etməyibsə → login

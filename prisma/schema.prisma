@@ -16,7 +16,7 @@ model User {
   id        String   @id @default(uuid())
   email     String   @unique
   ad        String?
-  rol       String   @default("OPERATOR") // ADMIN | OPERATOR | FINANCE | AGENT | GATE
+  rol       String   @default("OPERATOR") // ADMIN|CONTROL_TOWER|GATE|GOMRUK|TERMINAL|PARK|FINANCE|OPERATOR|AGENT
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -131,6 +131,7 @@ model Tir {
   ceki            Float? // yükün çəkisi (ton) — gəmi tutumu limiti üçün
 
   novbeYeri  Int? // növbədəki mövqe (növbədə deyilsə null)
+  parkYeri   String? // park yeri / mövqe (PARKOVKA mərhələsində təyin olunur)
   gelisVaxti DateTime @default(now()) // qeydiyyat tarixi + saatı
 
   reysId String?
@@ -213,14 +214,20 @@ model LowbedTier {
   mebleg Float
 }
 
-// --- Status jurnalı (Track & Trace — Faza 6 bazası) ------------------------
+// --- Status jurnalı (Track & Trace + AUDIT — kim/nə vaxt/hansı keçid) -------
 model StatusLog {
-  id      String   @id @default(uuid())
-  tirId   String
-  tir     Tir      @relation(fields: [tirId], references: [id])
-  merhele String
-  vaxt    DateTime @default(now())
-  qeyd    String?
+  id             String   @id @default(uuid())
+  tirId          String
+  tir            Tir      @relation(fields: [tirId], references: [id])
+  merhele        String // keçilən yeni mərhələ
+  oncekiMerhele  String? // əvvəlki mərhələ (keçid auditi)
+  userId         String? // əməliyyatı edən istifadəçi (Supabase user id)
+  userEmail      String? // audit üçün email snapshot
+  rol            String? // əməliyyatı edən rol
+  vaxt           DateTime @default(now())
+  qeyd           String?
 
   createdAt DateTime @default(now())
+
+  @@index([tirId])
 }

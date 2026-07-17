@@ -1,6 +1,9 @@
 // Reyslər siyahısı — hər reysin manifestinə keçid.
 import { reyslerSiyahi } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth-user";
+import { icaze } from "@/lib/rbac";
+import { GEMILER, MARSRUTLAR } from "@/lib/domain";
+import { reysYarat } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +22,11 @@ function tarix(d: Date) {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+const inp: React.CSSProperties = { padding: "8px 10px", border: "1px solid #cfd9e2", borderRadius: 8, fontSize: 13.5, color: NAVY, background: "#fff" };
+
 export default async function ReyslerPage() {
   const [reysler, user] = await Promise.all([reyslerSiyahi(), getSessionUser()]);
+  const reysYarada = !!user && icaze(user.rol, "reys:idareEt");
 
   return (
     <main style={{ fontFamily: "ui-sans-serif, system-ui, 'Segoe UI', sans-serif", background: "#f4f6f8", minHeight: "100vh", color: NAVY }}>
@@ -35,6 +41,34 @@ export default async function ReyslerPage() {
           <h1 style={{ margin: "10px 0 0", fontSize: "clamp(24px,4vw,32px)", fontWeight: 800, letterSpacing: "-.02em" }}>Bərə reysləri</h1>
           <p style={{ margin: "8px 0 0", color: "#b7cad8" }}>Hər reys üçün yük manifestini aç, tırları təyin et.</p>
         </header>
+
+        {/* Yeni reys — yalnız İdarə qülləsi (Control Tower) */}
+        {reysYarada && (
+          <details style={{ background: "#fff", border: "1px solid #dbe3ea", borderRadius: 14, padding: "14px 18px", marginBottom: 20 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 800, fontSize: 15, color: NAVY }}>+ Yeni reys yarat</summary>
+            <form action={reysYarat} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14, alignItems: "flex-end" }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#4a5b6b" }}>Gəmi
+                <select name="gemi" required style={inp}>{GEMILER.map((g) => <option key={g} value={g}>{g}</option>)}</select>
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#4a5b6b" }}>Marşrut
+                <select name="marsrut" required style={inp}>{MARSRUTLAR.map((m) => <option key={m} value={m}>{m}</option>)}</select>
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#4a5b6b" }}>İstiqamət
+                <select name="istiqamet" style={inp}>
+                  <option value="GEDEN">↑ Gedən (yükləmə)</option>
+                  <option value="GELEN">↓ Gələn (buraxılış)</option>
+                </select>
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#4a5b6b" }}>Çıxış tarixi
+                <input type="datetime-local" name="cixisTarixi" required style={inp} />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "#4a5b6b" }}>Tutum (tır)
+                <input type="number" name="tutum" min={1} defaultValue={50} required style={{ ...inp, width: 90 }} />
+              </label>
+              <button type="submit" style={{ background: TEAL, color: "#fff", border: "none", borderRadius: 8, padding: "10px 18px", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Yarat</button>
+            </form>
+          </details>
+        )}
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 14 }}>
           {reysler.map((r) => {

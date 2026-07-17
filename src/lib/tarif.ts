@@ -172,19 +172,8 @@ export function hesablaKorpuPulu(g: KorpuGirisi, tarif: TarifConfig = DEFAULT_TA
   return { setirler, altToplam, cem };
 }
 
-// ---------------------------------------------------------------------------
-// Təcili gəmi növbəsi — yük prioriteti (kiçik = əvvəl gedir)
-// ---------------------------------------------------------------------------
-
-export type YukPrioriteti = 1 | 2 | 3 | 4;
-
-// Nümunələr ASCII kök formada (foldAz ilə tutuşdurulur) — real Excel qeydlərinə uyğun (SIRA/BAGTYYAR).
-export const PRIORITET_QRUPLARI: { prioritet: YukPrioriteti; ad: string; numuneler: string[] }[] = [
-  { prioritet: 1, ad: "Partlayıcı / detonator", numuneler: ["partlayici", "detonator", "detenator"] },
-  { prioritet: 2, ad: "Canlı", numuneler: ["canli", "meyve", "banan"] },
-  { prioritet: 3, ad: "Soyudulmuş / qısa müddət", numuneler: ["soyudul", "+4", "yogurt", "sud", "pendir", "toyuq", "krevetka"] },
-  { prioritet: 4, ad: "Donmuş / uzun müddət", numuneler: ["donmus", "dondurul", "dondurma", "bali", "ikra", "kuru"] },
-];
+// Təcili gəmi növbəsi prioriteti (YukPrioriteti / PRIORITET_QRUPLARI / yukPrioritetTier)
+// artıq domain.ts-dədir — təsnifatla TƏK MƏNBƏ olsun deyə oradan idxal edilir.
 
 // ---------------------------------------------------------------------------
 // Köməkçi
